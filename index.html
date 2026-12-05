@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfa875">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kartlarım">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>İngilizce Kartlarım</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, personal study tool; nothing in the way of the card.
+   IDEA: a box of ruled index cards on a kraft desk, with divider tabs per topic.
+   PICTURE: the big white index card itself (red header rule, blue lines), flipping.
+   COLOUR and TYPE: kraft desk, white card, red rule, ink-blue actions; Lexend + Caveat tabs.
+   LAYOUT: one column; topics as divider cards, topic view = swipeable card track + actions below. */
+:root{color-scheme:light dark;--desk:light-dark(#cfa875,#231b14);--desk2:light-dark(#bf955f,#1a140f);--ink:light-dark(#22190f,#efe7da);--card:light-dark(#fffefa,#2a2d33);--cink:light-dark(#1b2233,#eef0f4);--muted:light-dark(#5d6575,#a3a9b5);--rule:#d6453d;--line:light-dark(#b8cdec,#3b4a63);--act:light-dark(#1f4fa3,#9ab8ff);--acti:light-dark(#fff,#0f1a33);--ok:light-dark(#2f7a46,#7fd19a);--soft:light-dark(#fff6e6,#33291f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk) radial-gradient(120% 80% at 20% 0%,transparent,var(--desk2));background-attachment:fixed;color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);color:var(--cink);font-weight:500}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.pri{background:var(--act);color:var(--acti)}
+.wrap{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+[hidden]{display:none!important}
+.box input[type=email],.box input[type=password]{margin-bottom:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;padding:8px 0 18px}
+header h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:600;flex:1}
+#back{display:none;background:transparent;color:var(--ink);padding:0 10px;font-size:15px}
+#status{font-size:13px;opacity:.8}
+.home #back{display:none}.topic #back{display:inline-flex;align-items:center}
+</style>
+<div class="wrap" id="login" hidden>
+<header><h1>İngilizce Kartlarım</h1></header>
+<div class="box" style="border-radius:18px;margin-top:10px">
+  <h2>Giriş</h2>
+  <form id="fL">
+    <label for="lm">E-posta</label><input id="lm" type="email" autocomplete="username" required>
+    <label for="lp">Şifre (en az 6 karakter)</label><input id="lp" type="password" autocomplete="current-password" minlength="6" required>
+    <div class="row"><button type="submit" name="up" value="1">Hesap oluştur</button><button class="pri" type="submit">Giriş yap</button></div>
+  </form>
+  <p class="help" id="lmsg">Kartların bu hesapta saklanır; telefonda ve iPad'de aynı hesapla girersen aynı kartları görürsün.</p>
+</div>
+</div>
+<div class="wrap home" id="app" hidden>
+<header>
+  <button id="back" aria-label="Başlıklara dön">‹ Başlıklar</button>
+  <h1 id="title">İngilizce Kartlarım</h1>
+</header>
+<div id="status">Yükleniyor…</div>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:26px 16px;margin-top:22px}
+.tile{position:relative;background:var(--card);color:var(--cink);border-radius:4px 10px 10px 10px;padding:20px 16px 16px;text-align:left;min-height:120px;box-shadow:0 2px 0 rgba(0,0,0,.08),0 10px 20px -10px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.tile::before{content:"";position:absolute;left:0;top:-14px;width:58%;height:16px;border-radius:8px 8px 0 0;background:var(--tab)}
+.tile b{font:600 26px/1.05 Caveat,cursive;overflow-wrap:anywhere}
+.tile small{color:var(--muted);font-size:13px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:auto}.bar i{display:block;height:100%;background:var(--ok)}
+.tile.ed{outline:2px dashed var(--act);outline-offset:3px}
+.tile.new{background:transparent;border:2px dashed currentColor;color:var(--ink);box-shadow:none;align-items:center;justify-content:center;font-weight:600}
+.tile.new::before{display:none}
+.empty{background:var(--soft);border-radius:12px;padding:18px;margin-top:18px}
+</style>
+<section id="home"></section>
+
+<style>
+#topic{display:none}.topic #topic{display:block}.topic #home{display:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.tools button{font-size:14px;padding:0 12px}
+.tools .on{background:var(--act);color:var(--acti)}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;padding:4px 16px 18px}
+.card{perspective:1400px;height:clamp(270px,52vh,440px);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.inner{position:relative;height:100%;transition:transform .45s ease;transform-style:preserve-3d}
+.card.flip .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;background:var(--card);color:var(--cink);border-radius:8px;box-shadow:0 3px 0 rgba(0,0,0,.08),0 22px 34px -18px rgba(0,0,0,.5);padding:64px 22px 70px;display:flex;flex-direction:column;justify-content:center;
+ background-image:linear-gradient(var(--rule),var(--rule)),repeating-linear-gradient(to bottom,transparent 0 33px,var(--line) 33px 34px);background-size:100% 2px,100% calc(100% - 52px);background-position:0 48px,0 52px;background-repeat:no-repeat}
+.f2{transform:rotateY(180deg)}
+.lang{position:absolute;top:12px;left:18px;font:600 22px Caveat,cursive;color:var(--rule)}
+.hint{position:absolute;top:16px;right:18px;font-size:12px;color:var(--muted)}
+.txt{margin:0;font-size:clamp(22px,5.4vw,32px);line-height:1.3;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+.txt.long{font-size:clamp(18px,4.2vw,23px);text-align:left}
+.note{margin:12px 0 0;font-size:14px;color:var(--muted);text-align:center}
+.spk{position:absolute;bottom:14px;right:14px;width:52px;height:52px;padding:0;border-radius:50%;background:var(--act);color:var(--acti);display:grid;place-items:center}
+.spk svg{width:24px;height:24px}
+.spk.talk{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.known{position:absolute;bottom:22px;left:20px;font-size:13px;color:var(--ok);font-weight:600}
+.nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nav .cnt{flex:1;text-align:center;font-weight:600}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.acts .k{background:var(--ok);color:var(--acti)}
+.small{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.small button{background:transparent;color:var(--ink);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+</style>
+<section id="topic">
+  <div class="tools" id="tools"></div>
+  <div class="track" id="track" tabindex="0" aria-label="Kartlar"></div>
+  <div id="below"></div>
+</section>
+</div>
+
+<style>
+#sheet{position:fixed;inset:0;background:rgba(20,14,8,.55);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:0}
+#sheet.open{display:flex}
+.box{background:var(--card);color:var(--cink);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px max(20px,env(safe-area-inset-bottom))}
+@media(min-width:700px){#sheet{align-items:center}.box{border-radius:18px}}
+.box h2{margin:0 0 12px;font-size:22px}
+.box label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.box input,.box textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:transparent}
+.box textarea{min-height:90px;resize:vertical}
+.box .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.seg{display:flex;gap:6px;margin-bottom:6px}.seg button{flex:1;border:1.5px solid var(--line);background:transparent}.seg .on{background:var(--act);color:var(--acti);border-color:var(--act)}
+.help{font-size:13px;color:var(--muted);margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--cink);color:var(--card);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#toast.show{opacity:1}
+</style>
+<div id="sheet" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="vendor/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TABS=['#f2c14e','#e98a7a','#8fb3e6','#c9a0dc','#f0a35e','#9fd3d0'];
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SB_URL='https://iedumjzvppvpfqfcmxty.supabase.co',SB_KEY='sb_publishable_nFVob0cSfFVBnc0T2QDwMw_EiIsJeRk';
+let sb=null,user=null,mode='loading';const tts=null;
+const S={topics:[],cards:[],cur:null,idx:0,order:null,front:'en',filter:'all',rate:1,flipped:new Set()};
+try{const p=JSON.parse(localStorage.getItem('kk-prefs')||'{}');if(p.front)S.front=p.front;if(p.rate)S.rate=p.rate;if(p.filter)S.filter=p.filter}catch(e){}
+const savePrefs=()=>{try{localStorage.setItem('kk-prefs',JSON.stringify({front:S.front,rate:S.rate,filter:S.filter}))}catch(e){}};
+const CK='kk-cache';
+const saveCache=()=>{try{localStorage.setItem(CK,JSON.stringify({u:user&&user.id,topics:S.topics,cards:S.cards}))}catch(e){}};
+const loadCache=id=>{try{const d=JSON.parse(localStorage.getItem(CK)||'{}');if(d.u===id){S.topics=d.topics||[];S.cards=d.cards||[];return true}}catch(e){}return false};
+const mapT=r=>({id:r.id,name:String(r.name||'Adsız'),created:Date.parse(r.created_at)||0});
+const mapC=r=>({id:r.id,topicId:r.topic_id,en:String(r.en||''),tr:String(r.tr||''),note:String(r.note||''),known:!!r.known,created:Date.parse(r.created_at)||0});
+async function q(p){const {data,error}=await p;if(error)throw error;return data}
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600)}
+function setStatus(m){$('#status').textContent=m}
+async function safe(fn){try{await fn()}catch(e){toast(navigator.onLine===false?'İnternet yok; değişiklik kaydedilmedi':'Kaydedilemedi, tekrar dene')}}
+
+const api={
+  addTopic:n=>safe(async()=>{const r=await q(sb.from('topics').insert({name:n}).select().single());S.topics.push(mapT(r));saveCache();render()}),
+  renameTopic:(id,n)=>safe(async()=>{await q(sb.from('topics').update({name:n}).eq('id',id));const t=S.topics.find(t=>t.id===id);if(t)t.name=n;saveCache();render()}),
+  delTopic:id=>safe(async()=>{if(S.cards.some(c=>c.topicId===id))return;await q(sb.from('topics').delete().eq('id',id));S.topics=S.topics.filter(t=>t.id!==id);saveCache();render()}),
+  addCards:arr=>safe(async()=>{const rows=arr.map(d=>({topic_id:d.topicId,en:d.en,tr:d.tr,note:d.note||'',created_at:new Date(d.created||Date.now()).toISOString()}));
+    const r=await q(sb.from('cards').insert(rows).select());S.cards.push(...r.map(mapC));saveCache();render()}),
+  addCard:d=>api.addCards([d]),
+  updCard:(id,d)=>safe(async()=>{const row={};for(const k of ['en','tr','note','known'])if(k in d)row[k]=d[k];
+    await q(sb.from('cards').update(row).eq('id',id));const c=S.cards.find(c=>c.id===id);if(c)Object.assign(c,d);saveCache();render()}),
+  delCard:id=>safe(async()=>{await q(sb.from('cards').delete().eq('id',id));S.cards=S.cards.filter(c=>c.id!==id);saveCache();render()})
+};
+async function fetchAll(){
+  const t=await q(sb.from('topics').select('id,name,created_at').order('created_at'));
+  let cs=[];for(let f=0;;f+=1000){const d=await q(sb.from('cards').select('id,topic_id,en,tr,note,known,created_at').order('created_at').range(f,f+999));cs=cs.concat(d);if(d.length<1000)break}
+  S.topics=t.map(mapT);S.cards=cs.map(mapC);saveCache();mode='online';setStatus('');render();
+}
+async function refresh(){try{await fetchAll()}catch(e){if(mode==='loading')mode='cache';setStatus(navigator.onLine===false?'Çevrimdışı: son kaydedilen kartlar gösteriliyor. Ekleme ve değişiklik için internet gerekir.':'Kartlar yenilenemedi; biraz sonra tekrar denenecek.');render()}}
+
+/* ---------- speech ---------- */
+let talking=null;
+function speak(text,lang,btn,done){
+  if(talking)talking.classList.remove('talk');talking=btn;btn&&btn.classList.add('talk');
+  let ended=false;const end=()=>{btn&&btn.classList.remove('talk');if(!ended){ended=true;done&&done()}};
+  let fell=false;
+  const viaTts=()=>{if(fell)return;fell=true;
+    if(!tts){end();toast('Bu cihazda sesli okuma bulunamadı');return}
+    tts.speak(text,{language:lang,rate:S.rate===1?1:0.75}).then(end,end)};
+  const ss=window.speechSynthesis;
+  if(ss&&window.SpeechSynthesisUtterance){
+    try{
+      ss.cancel();
+      const u=new SpeechSynthesisUtterance(text);u.lang=lang==='en'?'en-US':'tr-TR';u.rate=S.rate===1?0.95:0.7;
+      const vs=ss.getVoices().filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang));
+      const v=vs.find(v=>v.lang.replace('_','-')===u.lang)||vs[0];if(v)u.voice=v;
+      let started=false;u.onstart=()=>{started=true};u.onend=end;u.onerror=()=>{if(!started)viaTts();else end()};
+      ss.speak(u);setTimeout(()=>{if(!started){ss.cancel();viaTts()}},1600);return;
+    }catch(e){}
+  }
+  viaTts();
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const say=(text,lang,btn)=>Promise.race([new Promise(r=>speak(text,lang,btn,r)),wait(5000+String(text).length*140)]);
+const cardEl=id=>[...document.querySelectorAll('.card')].find(x=>x.dataset.id===id);
+function setFlip(id,on){const el=cardEl(id);if(el)el.classList.toggle('flip',on);on?S.flipped.add(id):S.flipped.delete(id)}
+let auto=null;
+function autoBtn(){const b=$('#tAuto');if(b){b.textContent=auto?'■ Durdur':'▶ Otomatik oku';b.classList.toggle('on',!!auto)}}
+function stopAuto(){if(!auto)return;auto=null;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop()}catch(e){}autoBtn()}
+async function autoPlay(){
+  const tok={};auto=tok;autoBtn();
+  if(S.idx>=list().length-1&&list().length>1)go(0);
+  while(auto===tok){
+    const cs=list(),c=cs[S.idx];if(!c)break;
+    setFlip(c.id,S.front!=='en');
+    await say(c.en,'en',cardEl(c.id)?.querySelector(`.spk[data-say="en"]`));
+    if(auto!==tok)break;await wait(900);if(auto!==tok)break;
+    setFlip(c.id,S.front==='en');
+    await say(c.tr,'tr',cardEl(c.id)?.querySelector(`.spk[data-say="tr"]`));
+    if(auto!==tok)break;await wait(1400);if(auto!==tok)break;
+    if(S.idx>=list().length-1){toast('Başlığın sonuna gelindi');break}
+    go(S.idx+1);await wait(700);
+  }
+  if(auto===tok){auto=null;autoBtn()}
+}
+
+/* ---------- views ---------- */
+function topicCards(id){return S.cards.filter(c=>c.topicId===id).sort((a,b)=>(a.created||0)-(b.created||0))}
+function list(){
+  let cs=topicCards(S.cur);
+  if(S.filter==='rev')cs=cs.filter(c=>!c.known);
+  if(S.order){const m=new Map(cs.map(c=>[c.id,c]));const o=S.order.filter(id=>m.has(id)).map(id=>m.get(id));cs=o.concat(cs.filter(c=>!S.order.includes(c.id)))}
+  return cs;
+}
+function render(){
+  const app=$('#app');
+  const t=S.topics.find(x=>x.id===S.cur);
+  if(S.cur&&!t)S.cur=null;
+  app.className='wrap '+(S.cur?'topic':'home');
+  $('#title').textContent=S.cur?t.name:'İngilizce Kartlarım';
+  S.cur?renderTopic():renderHome();
+}
+function renderHome(){
+  const ts=[...S.topics].sort((a,b)=>(a.created||0)-(b.created||0));
+  let h='<div class="tiles">'+ts.map((t,i)=>{const cs=topicCards(t.id),k=cs.filter(c=>c.known).length,p=cs.length?Math.round(k/cs.length*100):0;
+    return `<button class="tile${S.editT?' ed':''}" style="--tab:${TABS[i%TABS.length]}" ${S.editT?'data-edit':'data-open'}="${esc(t.id)}"><b>${esc(t.name)}</b><small>${S.editT?'Adını değiştirmek ya da silmek için dokun':cs.length+' kart · '+k+' biliniyor'}</small><span class="bar"><i style="width:${p}%"></i></span></button>`}).join('')+
+    (S.editT?'':'<button class="tile new" id="newTopic">+ Yeni başlık</button>')+'</div>'+
+    `<div class="small" style="margin-top:22px;flex-wrap:wrap">${ts.length?`<button id="editT">${S.editT?'Bitti':'Başlıkları düzenle'}</button>`:''}<button id="out">Çıkış (${esc(user?user.email:'')})</button></div>`;
+  if(showHint())h=`<div class="empty" style="margin:0 0 18px"><b>Ana ekrana ekle:</b> Safari'de alttaki Paylaş düğmesine (kare ve yukarı ok), sonra “Ana Ekrana Ekle”ye dokun. Böylece uygulama kendi ikonuyla açılır. <button id="hintX" style="margin-top:8px">Tamam</button></div>`+h;
+  if(mode!=='loading'&&!ts.length)h='<div class="empty"><b>Henüz başlık yok.</b> Örneğin kitabın bölümlerini başlık yapabilirsin: “Chapter 1 – Arrival”. Sonra başlığa girip kart eklersin.</div>'+h;
+  $('#home').innerHTML=h;
+}
+function renderTopic(){
+  const cs=list();
+  S.idx=Math.max(0,Math.min(S.idx,cs.length-1));
+  const all=topicCards(S.cur).length;
+  $('#tools').innerHTML=`<button class="pri" id="addCard">+ Kart ekle</button>
+   <button id="tAuto" class="${auto?'on':''}"${cs.length?'':' disabled'}>${auto?'■ Durdur':'▶ Otomatik oku'}</button>
+   <button id="tFront" title="Önce hangi dil görünsün">Ön yüz: ${S.front==='en'?'İngilizce':'Türkçe'}</button>
+   <button id="tFilter" class="${S.filter==='rev'?'on':''}">${S.filter==='rev'?'Sadece tekrar':'Tüm kartlar'}</button>
+   <button id="tShuf" class="${S.order?'on':''}">Karıştır</button>
+   <button id="tRate" class="${S.rate<1?'on':''}">Ses: ${S.rate<1?'Yavaş':'Normal'}</button>`;
+  const back=S.front==='en'?'tr':'en';
+  const face=(c,l,cls)=>{const tx=l==='en'?c.en:c.tr;return `<div class="face ${cls}"><span class="lang">${l==='en'?'English':'Türkçe'}</span><span class="hint">çevirmek için dokun</span>
+     <p class="txt${String(tx).length>90?' long':''}">${esc(tx)}</p>${cls==='f2'&&c.note?`<p class="note">${esc(c.note)}</p>`:''}
+     ${c.known?'<span class="known">✓ biliyorum</span>':''}
+     <button class="spk" data-say="${l}" aria-label="${l==='en'?'İngilizce dinle':'Türkçe dinle'}">${SPK}</button></div>`};
+  $('#track').innerHTML=cs.length?cs.map(c=>`<div class="slide"><div class="card${S.flipped.has(c.id)?' flip':''}" data-id="${esc(c.id)}"><div class="inner">${face(c,S.front,'f1')}${face(c,back,'f2')}</div></div></div>`).join('')
+    :`<div class="slide"><div class="empty">${all?'Tekrar edilecek kart kalmadı. Hepsini biliyorsun.':'Bu başlıkta henüz kart yok. “+ Kart ekle” ile başla; birden çok satırı tek seferde de ekleyebilirsin.'}</div></div>`;
+  const cur=cs[S.idx];
+  $('#below').innerHTML=cs.length?`<div class="nav"><button id="prev" aria-label="Önceki">‹ Önceki</button><span class="cnt">${S.idx+1} / ${cs.length}</span><button id="next" aria-label="Sonraki">Sonraki ›</button></div>
+    <div class="acts"><button id="mRev">Tekrar edeceğim</button><button class="k" id="mKnow">${cur&&cur.known?'✓ Biliyorum':'Biliyorum'}</button></div>
+    <div class="small"><button id="eCard">Düzenle</button><button id="dCard">Sil</button></div>`:'';
+  requestAnimationFrame(()=>{const tr=$('#track');tr.scrollTo({left:S.idx*tr.clientWidth,behavior:'instant'})});
+}
+function updateNav(){const cs=list(),c=$('#below .cnt');if(c)c.textContent=(S.idx+1)+' / '+cs.length;const k=$('#mKnow');if(k&&cs[S.idx])k.textContent=cs[S.idx].known?'✓ Biliyorum':'Biliyorum'}
+function go(i){const cs=list();if(!cs.length)return;S.idx=Math.max(0,Math.min(i,cs.length-1));const tr=$('#track');tr.scrollTo({left:S.idx*tr.clientWidth,behavior:'smooth'});updateNav()}
+
+/* ---------- sheet ---------- */
+function sheet(html,onOpen){$('#box').innerHTML=html;$('#sheet').classList.add('open');onOpen&&onOpen();const f=$('#box input,#box textarea');f&&setTimeout(()=>f.focus(),50)}
+function closeSheet(){$('#sheet').classList.remove('open')}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.dataset.close!==undefined)closeSheet()});
+function topicSheet(t){
+  const n=t?topicCards(t.id).length:0;
+  sheet(`<h2>${t?'Başlığı düzenle':'Yeni başlık'}</h2><form id="fT"><label for="tn">Başlık adı</label><input id="tn" maxlength="80" value="${t?esc(t.name):''}" placeholder="Örn. Chapter 1 – Arrival" required>
+   ${t&&n?`<p class="help">Bu başlıkta ${n} kart var. İçinde kart olan başlık silinemez; silmek için önce kartlarını tek tek silmelisin.</p>`:''}
+   <div class="row">${t&&!n?'<button type="button" id="tDel" style="margin-right:auto;color:var(--rule)">Başlığı sil</button>':''}<button type="button" data-close>Vazgeç</button><button class="pri">Kaydet</button></div></form>`);
+  $('#fT').onsubmit=e=>{e.preventDefault();const n=$('#tn').value.trim();if(!n)return;t?api.renameTopic(t.id,n):api.addTopic(n);closeSheet()};
+  if(t&&!n)$('#tDel').onclick=()=>{
+    sheet(`<h2>“${esc(t.name)}” silinsin mi?</h2><p>Başlık boş; silinince geri alınamaz.</p><div class="row"><button data-close>Vazgeç</button><button class="pri" id="yes" style="background:var(--rule)">Sil</button></div>`);
+    $('#yes').onclick=()=>{closeSheet();if(topicCards(t.id).length){toast('Başlıkta kart var, silinmedi');return}api.delTopic(t.id)}};
+}
+function cardSheet(c,bulk){
+  sheet(`<h2>${c?'Kartı düzenle':'Yeni kart'}</h2>${c?'':`<div class="seg"><button type="button" id="sOne" class="${bulk?'':'on'}">Tek kart</button><button type="button" id="sBulk" class="${bulk?'on':''}">Toplu ekle</button></div>`}
+   <form id="fC">${bulk?`<label for="bk">Her satıra bir kart: İngilizce = Türkçe</label><textarea id="bk" rows="8" placeholder="Good morning = Günaydın&#10;I'm looking forward to it. = Dört gözle bekliyorum."></textarea><p class="help" id="bkc">“=”, “|” ya da sekme ile ayırabilirsin.</p>`
+   :`<label for="en">İngilizce (ön yüz)</label><textarea id="en" rows="3" required>${c?esc(c.en):''}</textarea>
+    <label for="tr">Türkçe (arka yüz)</label><textarea id="tr" rows="3" required>${c?esc(c.tr):''}</textarea>
+    <label for="nt">Not (isteğe bağlı: sayfa no, kullanım ipucu)</label><input id="nt" maxlength="200" value="${c?esc(c.note||''):''}">`}
+   <div class="row"><button type="button" data-close>Kapat</button>${c||bulk?'':'<button type="submit" name="more" value="1">Kaydet, yenisini gir</button>'}<button class="pri" type="submit">${bulk?'Hepsini ekle':'Kaydet'}</button></div></form>`);
+  if(!c){$('#sOne').onclick=()=>cardSheet(null,false);$('#sBulk').onclick=()=>cardSheet(null,true)}
+  const parse=()=>$('#bk').value.split('\n').map(l=>l.split(/\s*(?:=|\||\t)\s*/)).filter(p=>p.length>=2&&p[0].trim()&&p[1].trim()).map(p=>({en:p[0].trim(),tr:p.slice(1).join(' ').trim()}));
+  if(bulk)$('#bk').oninput=()=>{$('#bkc').textContent=parse().length+' kart hazır.'};
+  $('#fC').onsubmit=async e=>{e.preventDefault();
+    if(bulk){const ps=parse();if(!ps.length){toast('Ayrılmış satır bulunamadı');return}closeSheet();const t0=Date.now();
+      await api.addCards(ps.map((p,i)=>({topicId:S.cur,...p,note:'',created:t0+i})));toast(ps.length+' kart eklendi');return}
+    const d={en:$('#en').value.trim(),tr:$('#tr').value.trim(),note:$('#nt').value.trim()};if(!d.en||!d.tr)return;
+    if(c){api.updCard(c.id,d);closeSheet();return}
+    api.addCard({topicId:S.cur,...d});
+    if(e.submitter&&e.submitter.name==='more'){$('#en').value='';$('#tr').value='';$('#nt').value='';$('#en').focus();toast('Kart eklendi')}else closeSheet()};
+}
+
+/* ---------- events ---------- */
+$('#back').onclick=()=>{stopAuto();S.cur=null;S.order=null;S.flipped.clear();render();window.scrollTo(0,0)};
+$('#home').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){S.cur=b.dataset.open;S.idx=0;S.order=null;S.flipped.clear();render();window.scrollTo(0,0)}else if(e.target.closest('[data-edit]'))topicSheet(S.topics.find(t=>t.id===e.target.closest('[data-edit]').dataset.edit));else if(e.target.closest('#editT')){S.editT=!S.editT;render()}else if(e.target.closest('#out')){stopAuto();sb.auth.signOut()}else if(e.target.closest('#hintX')){try{localStorage.setItem('kk-hint','1')}catch(x){}render()}else if(e.target.closest('#newTopic'))topicSheet()});
+$('#tools').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
+  if(id==='tAuto'){auto?stopAuto():autoPlay();return}
+  if(id&&id!=='tRate')stopAuto();
+  if(id==='addCard')cardSheet();
+  if(id==='tFront'){S.front=S.front==='en'?'tr':'en';S.flipped.clear();savePrefs();render()}
+  if(id==='tFilter'){S.filter=S.filter==='rev'?'all':'rev';S.idx=0;savePrefs();render()}
+  if(id==='tShuf'){if(S.order)S.order=null;else{const ids=list().map(c=>c.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}S.order=ids}S.idx=0;S.flipped.clear();render()}
+  if(id==='tRate'){S.rate=S.rate<1?1:0.75;savePrefs();render()}
+});
+$('#track').addEventListener('click',e=>{stopAuto();const sp=e.target.closest('.spk');const card=e.target.closest('.card');if(!card)return;
+  const c=S.cards.find(x=>x.id===card.dataset.id);if(!c)return;
+  if(sp){e.stopPropagation();speak(sp.dataset.say==='en'?c.en:c.tr,sp.dataset.say,sp);return}
+  card.classList.toggle('flip');card.classList.contains('flip')?S.flipped.add(c.id):S.flipped.delete(c.id)});
+let st;$('#track').addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{const tr=$('#track');const i=Math.round(tr.scrollLeft/tr.clientWidth);if(i!==S.idx){S.idx=i;updateNav()}},80)});
+$('#below').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id)stopAuto();const c=list()[S.idx];
+  if(id==='prev')go(S.idx-1);if(id==='next')go(S.idx+1);if(!c)return;
+  if(id==='mKnow'){api.updCard(c.id,{known:true});toast('Biliyorum olarak işaretlendi');if(S.filter!=='rev')setTimeout(()=>go(S.idx+1),250)}
+  if(id==='mRev'){if(c.known)api.updCard(c.id,{known:false});go(S.idx+1)}
+  if(id==='eCard')cardSheet(c);
+  if(id==='dCard'){sheet(`<h2>Kart silinsin mi?</h2><p>${esc(c.en)}</p><div class="row"><button data-close>Vazgeç</button><button class="pri" id="yes" style="background:var(--rule)">Sil</button></div>`);$('#yes').onclick=()=>{closeSheet();api.delCard(c.id)}}
+});
+document.addEventListener('keydown',e=>{if(!S.cur||$('#sheet').classList.contains('open')||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  stopAuto();if(e.key==='ArrowRight')go(S.idx+1);if(e.key==='ArrowLeft')go(S.idx-1);
+  if(e.key===' '){e.preventDefault();const cards=document.querySelectorAll('.card');cards[S.idx]&&cards[S.idx].click()}});
+window.addEventListener('resize',()=>{if(S.cur){const tr=$('#track');tr.scrollTo({left:S.idx*tr.clientWidth,behavior:'instant'})}});
+
+/* ---------- start ---------- */
+function showHint(){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let seen=false;try{seen=!!localStorage.getItem('kk-hint')}catch(e){}return ios&&!navigator.standalone&&!seen}
+function showLogin(){$('#app').hidden=true;$('#login').hidden=false}
+function showApp(){$('#login').hidden=true;$('#app').hidden=false;mode='loading';S.cur=null;
+  if(loadCache(user.id)){mode='cache';setStatus('')}else{S.topics=[];S.cards=[];setStatus('Kartlar yükleniyor…')}render();refresh()}
+$('#fL').onsubmit=async e=>{e.preventDefault();const m=$('#lmsg'),email=$('#lm').value.trim(),password=$('#lp').value;
+  const up=e.submitter&&e.submitter.name==='up';m.textContent=up?'Hesap oluşturuluyor…':'Giriş yapılıyor…';
+  try{
+    if(up){const {data,error}=await sb.auth.signUp({email,password});if(error)throw error;
+      if(!data.session){m.textContent='Hesap oluşturuldu. E-postana gelen onay bağlantısına dokun (açılan sayfa hata gösterse de hesap onaylanır), sonra buraya dönüp “Giriş yap”a bas.';return}}
+    else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+    m.textContent='';
+  }catch(err){const t=String(err&&err.message||'');
+    m.textContent=/confirm/i.test(t)?'E-posta adresin henüz onaylanmadı; gelen kutundaki onay bağlantısına dokun.':/Invalid login/i.test(t)?'E-posta ya da şifre hatalı.':/registered/i.test(t)?'Bu e-postayla hesap zaten var; “Giriş yap”ı kullan.':navigator.onLine===false?'İnternet bağlantısı yok.':'Olmadı: '+t}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!auto)refresh()});
+window.addEventListener('online',()=>{if(user)refresh()});
+async function init(){
+  if(typeof supabase==='undefined'){setStatus('Uygulama yüklenemedi; internete bağlanıp yeniden aç.');$('#app').hidden=false;return}
+  sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{
+    if(s&&s.user){if(!user||user.id!==s.user.id){user=s.user;showApp()}}
+    else if(ev==='SIGNED_OUT'||ev==='INITIAL_SESSION'){user=null;S.topics=[];S.cards=[];try{localStorage.removeItem(CK)}catch(e){}showLogin()}},0)});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+init();
+}
+</script>
+</body>
+</html>
