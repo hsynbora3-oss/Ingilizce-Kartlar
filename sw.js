@@ -1,4 +1,4 @@
-const V='kk-v1';
+const V='kk-v2';
 const SHELL=['./','index.html','vendor/supabase.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 const put=(req,res)=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(V).then(c=>c.put(req,cp))}return res};
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
