@@ -263,7 +263,8 @@ function renderTopic(){
   $('#subs').innerHTML=fam.length?[`<button data-sub="${esc(R)}" class="${S.cur===R&&!S.all?'on':''}">${esc(rt.name)} <span>${topicCards(R).length}</span></button>`,
     ...fam.map(k=>`<button data-sub="${esc(k.id)}" class="${S.cur===k.id?'on':''}">${esc(k.name)} <span>${topicCards(k.id).length}</span></button>`),
     `<button data-sub="all" class="${S.all?'on':''}">Hepsi birlikte <span>${familyCards(R).length}</span></button>`].join(''):'';
-  $('#tools').innerHTML=`<button class="pri" id="addCard">+ Kart ekle</button>
+  const isRoot=!(S.topics.find(x=>x.id===S.cur)||{}).parent;
+  $('#tools').innerHTML=`<button class="pri" id="addCard">+ Kart ekle</button>${isRoot?'<button id="addSub">+ Alt başlık</button>':''}
    <button id="tAuto" class="${auto?'on':''}"${cs.length?'':' disabled'}>${auto?'■ Durdur':'▶ Otomatik oku'}</button>
    <button id="tFront" title="Önce hangi dil görünsün">Ön yüz: ${S.front==='en'?'İngilizce':'Türkçe'}</button>
    <button id="tFilter" class="${S.filter==='rev'?'on':''}">${S.filter==='rev'?'Sadece tekrar':'Tüm kartlar'}</button>
@@ -292,8 +293,10 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.data
 function topicSheet(t,defPar){
   const n=t?topicCards(t.id).length:0,nk=t?kids(t.id).length:0,cur=t?t.parent:defPar;
   const opts=S.topics.filter(x=>!x.parent&&(!t||x.id!==t.id)).sort(byDate);
-  sheet(`<h2>${t?'Başlığı düzenle':'Yeni başlık'}</h2><form id="fT"><label for="tn">Başlık adı</label><input id="tn" maxlength="80" value="${t?esc(t.name):''}" placeholder="Örn. Chapter 1 – Arrival" required>
-   ${nk?'':`<label for="tp">Üst başlık</label><select id="tp"><option value="">Yok (ana başlık)</option>${opts.map(o=>`<option value="${esc(o.id)}"${o.id===cur?' selected':''}>${esc(o.name)}</option>`).join('')}</select>`}
+  const pn=defPar&&!t?(S.topics.find(x=>x.id===defPar)||{}).name:'';
+  sheet(`<h2>${t?'Başlığı düzenle':pn?'“'+esc(pn)+'” altına alt başlık':'Yeni başlık'}</h2><form id="fT"><label for="tn">Başlık adı</label><input id="tn" maxlength="80" value="${t?esc(t.name):''}" placeholder="Örn. Chapter 1 – Arrival" required>
+   ${nk?'':`<label for="tp">Üst başlık</label><select id="tp"><option value="">Yok (ana başlık)</option>${opts.map(o=>`<option value="${esc(o.id)}"${o.id===cur?' selected':''}>${esc(o.name)}</option>`).join('')}</select>
+   <p class="help">${t?'Bir başlığın altına yeni alt başlık eklemek için o başlığı açıp “+ Alt başlık” düğmesine bas.':'Alt başlık yapmak için hangi ana başlığın altına gireceğini seç.'}</p>`}
    ${t&&n?`<p class="help">Bu başlıkta ${n} kart var. İçinde kart olan başlık silinemez; silmek için önce kartlarını tek tek silmelisin.</p>`:''}
    ${t&&nk?`<p class="help">Bu başlığın ${nk} alt başlığı var. Alt başlığı olan başlık silinemez.</p>`:''}
    <div class="row">${t&&!n&&!nk?'<button type="button" id="tDel" style="margin-right:auto;color:var(--rule)">Başlığı sil</button>':''}<button type="button" data-close>Vazgeç</button><button class="pri">Kaydet</button></div></form>`);
@@ -330,6 +333,7 @@ $('#tools').addEventListener('click',e=>{const id=e.target.closest('button')?.id
   if(id==='tAuto'){auto?stopAuto():autoPlay();return}
   if(id&&id!=='tRate')stopAuto();
   if(id==='addCard')cardSheet();
+  if(id==='addSub')topicSheet(null,rootOf(S.cur));
   if(id==='tFront'){S.front=S.front==='en'?'tr':'en';S.flipped.clear();savePrefs();render()}
   if(id==='tFilter'){S.filter=S.filter==='rev'?'all':'rev';S.idx=0;savePrefs();render()}
   if(id==='tShuf'){if(S.order)S.order=null;else{const ids=list().map(c=>c.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}S.order=ids}S.idx=0;S.flipped.clear();render()}
