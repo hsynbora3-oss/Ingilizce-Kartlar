@@ -26,6 +26,7 @@
 body{margin:0;background:var(--desk) radial-gradient(120% 80% at 20% 0%,transparent,var(--desk2));background-attachment:fixed;color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);color:var(--cink);font-weight:500}
+button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--act);outline-offset:2px}
 .pri{background:var(--act);color:var(--acti)}
 .wrap{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
@@ -162,7 +163,8 @@ async function safe(fn){try{await fn()}catch(e){toast(navigator.onLine===false?'
 const api={
   addTopic:(n,par)=>safe(async()=>{const r=await q(sb.from('topics').insert({name:n,parent_id:par||null}).select().single());S.topics.push(mapT(r));saveCache();render()}),
   renameTopic:(id,n,par)=>safe(async()=>{await q(sb.from('topics').update({name:n,parent_id:par||null}).eq('id',id));const t=S.topics.find(t=>t.id===id);if(t){t.name=n;t.parent=par||null}saveCache();render()}),
-  delTopic:id=>safe(async()=>{if(S.cards.some(c=>c.topicId===id)||kids(id).length)return;await q(sb.from('topics').delete().eq('id',id));S.topics=S.topics.filter(t=>t.id!==id);saveCache();render()}),
+  delTopic:id=>safe(async()=>{const ids=[id,...kids(id).map(k=>k.id)];await q(sb.rpc('delete_topic',{tid:id}));
+    S.cards=S.cards.filter(c=>!ids.includes(c.topicId));S.topics=S.topics.filter(t=>!ids.includes(t.id));if(ids.includes(S.cur)){S.cur=null;S.all=false}saveCache();render();toast('Başlık silindi')}),
   addCards:arr=>safe(async()=>{const rows=arr.map(d=>({topic_id:d.topicId,en:d.en,tr:d.tr,note:d.note||'',created_at:new Date(d.created||Date.now()).toISOString()}));
     const r=await q(sb.from('cards').insert(rows).select());S.cards.push(...r.map(mapC));saveCache();render()}),
   addCard:d=>api.addCards([d]),
@@ -297,13 +299,18 @@ function topicSheet(t,defPar){
   sheet(`<h2>${t?'Başlığı düzenle':pn?'“'+esc(pn)+'” altına alt başlık':'Yeni başlık'}</h2><form id="fT"><label for="tn">Başlık adı</label><input id="tn" maxlength="80" value="${t?esc(t.name):''}" placeholder="Örn. Chapter 1 – Arrival" required>
    ${nk?'':`<label for="tp">Üst başlık</label><select id="tp"><option value="">Yok (ana başlık)</option>${opts.map(o=>`<option value="${esc(o.id)}"${o.id===cur?' selected':''}>${esc(o.name)}</option>`).join('')}</select>
    <p class="help">${t?'Bir başlığın altına yeni alt başlık eklemek için o başlığı açıp “+ Alt başlık” düğmesine bas.':'Alt başlık yapmak için hangi ana başlığın altına gireceğini seç.'}</p>`}
-   ${t&&n?`<p class="help">Bu başlıkta ${n} kart var. İçinde kart olan başlık silinemez; silmek için önce kartlarını tek tek silmelisin.</p>`:''}
-   ${t&&nk?`<p class="help">Bu başlığın ${nk} alt başlığı var. Alt başlığı olan başlık silinemez.</p>`:''}
-   <div class="row">${t&&!n&&!nk?'<button type="button" id="tDel" style="margin-right:auto;color:var(--rule)">Başlığı sil</button>':''}<button type="button" data-close>Vazgeç</button><button class="pri">Kaydet</button></div></form>`);
+   <div class="row">${t?'<button type="button" id="tDel" style="margin-right:auto;color:var(--rule)">Başlığı sil</button>':''}<button type="button" data-close>Vazgeç</button><button class="pri">Kaydet</button></div></form>`);
   $('#fT').onsubmit=e=>{e.preventDefault();const n=$('#tn').value.trim();if(!n)return;const par=$('#tp')?$('#tp').value:(t?t.parent:null);t?api.renameTopic(t.id,n,par):api.addTopic(n,par);closeSheet()};
-  if(t&&!n&&!nk)$('#tDel').onclick=()=>{
-    sheet(`<h2>“${esc(t.name)}” silinsin mi?</h2><p>Başlık boş; silinince geri alınamaz.</p><div class="row"><button data-close>Vazgeç</button><button class="pri" id="yes" style="background:var(--rule)">Sil</button></div>`);
-    $('#yes').onclick=()=>{closeSheet();if(topicCards(t.id).length){toast('Başlıkta kart var, silinmedi');return}api.delTopic(t.id)}};
+  if(t)$('#tDel').onclick=()=>{
+    const ks=kids(t.id),tot=familyCards(t.id).length,full=tot>0||ks.length>0;
+    const what=[n?`kendi ${n} kartı`:'',ks.length?`${ks.length} alt başlığı (${esc(ks.map(k=>k.name).join(', '))}) ve içindeki ${tot-n} kart`:''].filter(Boolean).join(', ');
+    sheet(`<h2>“${esc(t.name)}” silinsin mi?</h2>
+      ${full?`<p><b style="color:var(--rule)">Dikkat:</b> Bu başlıkla birlikte şunlar da silinecek: ${what}. Toplam <b>${tot} kart</b> kalıcı olarak gider, geri alınamaz.</p>
+      <label for="cf">Onaylamak için kutuya <b>SİL</b> yaz</label><input id="cf" autocomplete="off" autocapitalize="characters">`:'<p>Başlık boş; silinince geri alınamaz.</p>'}
+      <div class="row"><button data-close>Vazgeç</button><button class="pri" id="yes" style="background:var(--rule)"${full?' disabled':''}>Sil</button></div>`);
+    const ok=v=>/^s[iı]l$/i.test(v.trim().replace(/İ/g,'i'));
+    if(full)$('#cf').oninput=()=>{$('#yes').disabled=!ok($('#cf').value)};
+    $('#yes').onclick=()=>{if(full&&!ok($('#cf').value))return;closeSheet();api.delTopic(t.id)}};
 }
 function cardSheet(c,bulk){
   sheet(`<h2>${c?'Kartı düzenle':'Yeni kart'}</h2>${c?'':`<div class="seg"><button type="button" id="sOne" class="${bulk?'':'on'}">Tek kart</button><button type="button" id="sBulk" class="${bulk?'on':''}">Toplu ekle</button></div>`}
