@@ -82,6 +82,11 @@ header h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:6
 .subs button{font-size:14px;padding:6px 14px;min-height:40px;text-align:left;border-radius:22px;background:transparent;border:1.5px solid currentColor;color:var(--ink)}
 .subs button span{opacity:.65;margin-left:4px}.subs button.on{background:var(--ink);color:var(--desk);border-color:var(--ink)}
 .box select{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit}
+.rule{background:var(--card);color:var(--cink);border-radius:10px;padding:4px 14px;margin:0 0 12px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.rule summary{cursor:pointer;font:600 22px Caveat,cursive;color:var(--rule);padding:6px 0;min-height:40px}
+.rule p{margin:6px 0;font-size:15px}.rule .scroll{overflow-x:auto;margin:6px 0 10px}
+.rule table{border-collapse:collapse;font-size:14px;min-width:100%}.rule th,.rule td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;white-space:nowrap}
+.rule th{font-size:13px;color:var(--muted);font-weight:600}.rule b{color:var(--act)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .tools button{font-size:14px;padding:0 12px}
 .tools .on{background:var(--act);color:var(--acti)}
@@ -113,6 +118,7 @@ header h1{font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;font-weight:6
 </style>
 <section id="topic">
   <div class="subs" id="subs"></div>
+  <div id="rule"></div>
   <div class="tools" id="tools"></div>
   <div class="track" id="track" tabindex="0" aria-label="Kartlar"></div>
   <div id="below"></div>
@@ -152,7 +158,7 @@ const savePrefs=()=>{try{localStorage.setItem('kk-prefs',JSON.stringify({front:S
 const CK='kk-cache';
 const saveCache=()=>{try{localStorage.setItem(CK,JSON.stringify({u:user&&user.id,topics:S.topics,cards:S.cards}))}catch(e){}};
 const loadCache=id=>{try{const d=JSON.parse(localStorage.getItem(CK)||'{}');if(d.u===id){S.topics=d.topics||[];S.cards=d.cards||[];return true}}catch(e){}return false};
-const mapT=r=>({id:r.id,name:String(r.name||'Adsız'),parent:r.parent_id||null,created:Date.parse(r.created_at)||0});
+const mapT=r=>({id:r.id,name:String(r.name||'Adsız'),parent:r.parent_id||null,rule:String(r.rule||''),created:Date.parse(r.created_at)||0});
 const mapC=r=>({id:r.id,topicId:r.topic_id,en:String(r.en||''),tr:String(r.tr||''),note:String(r.note||''),known:!!r.known,created:Date.parse(r.created_at)||0});
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
 
@@ -161,8 +167,8 @@ function setStatus(m){$('#status').textContent=m}
 async function safe(fn){try{await fn()}catch(e){toast(navigator.onLine===false?'İnternet yok; değişiklik kaydedilmedi':'Kaydedilemedi, tekrar dene')}}
 
 const api={
-  addTopic:(n,par)=>safe(async()=>{const r=await q(sb.from('topics').insert({name:n,parent_id:par||null}).select().single());S.topics.push(mapT(r));saveCache();render()}),
-  renameTopic:(id,n,par)=>safe(async()=>{await q(sb.from('topics').update({name:n,parent_id:par||null}).eq('id',id));const t=S.topics.find(t=>t.id===id);if(t){t.name=n;t.parent=par||null}saveCache();render()}),
+  addTopic:(n,par,rule)=>safe(async()=>{const r=await q(sb.from('topics').insert({name:n,parent_id:par||null,rule:rule||''}).select().single());S.topics.push(mapT(r));saveCache();render()}),
+  renameTopic:(id,n,par,rule)=>safe(async()=>{await q(sb.from('topics').update({name:n,parent_id:par||null,rule:rule||''}).eq('id',id));const t=S.topics.find(t=>t.id===id);if(t){t.name=n;t.parent=par||null;t.rule=rule||''}saveCache();render()}),
   delTopic:id=>safe(async()=>{const ids=[id,...kids(id).map(k=>k.id)];await q(sb.rpc('delete_topic',{tid:id}));
     S.cards=S.cards.filter(c=>!ids.includes(c.topicId));S.topics=S.topics.filter(t=>!ids.includes(t.id));if(ids.includes(S.cur)){S.cur=null;S.all=false}saveCache();render();toast('Başlık silindi')}),
   addCards:arr=>safe(async()=>{const rows=arr.map(d=>({topic_id:d.topicId,en:d.en,tr:d.tr,note:d.note||'',created_at:new Date(d.created||Date.now()).toISOString()}));
@@ -173,7 +179,7 @@ const api={
   delCard:id=>safe(async()=>{await q(sb.from('cards').delete().eq('id',id));S.cards=S.cards.filter(c=>c.id!==id);saveCache();render()})
 };
 async function fetchAll(){
-  const t=await q(sb.from('topics').select('id,name,parent_id,created_at').order('created_at'));
+  const t=await q(sb.from('topics').select('id,name,parent_id,rule,created_at').order('created_at'));
   let cs=[];for(let f=0;;f+=1000){const d=await q(sb.from('cards').select('id,topic_id,en,tr,note,known,created_at').order('created_at').range(f,f+999));cs=cs.concat(d);if(d.length<1000)break}
   S.topics=t.map(mapT);S.cards=cs.map(mapC);saveCache();mode='online';setStatus('');render();
 }
@@ -226,6 +232,11 @@ async function autoPlay(){
 }
 
 /* ---------- views ---------- */
+function ruleHtml(src){
+  const bold=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');let out='',rows=[];
+  const flush=()=>{if(!rows.length)return;out+='<div class="scroll"><table>'+rows.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${bold(c)}</td>`:`<th>${bold(c)}</th>`).join('')+'</tr>').join('')+'</table></div>';rows=[]};
+  for(const ln of String(src).split('\n')){const l=ln.trim();if(l.startsWith('|')){rows.push(l.replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else{flush();if(l)out+=`<p>${bold(l)}</p>`}}
+  flush();return out}
 function topicCards(id){return S.cards.filter(c=>c.topicId===id).sort((a,b)=>(a.created||0)-(b.created||0))}
 const byDate=(a,b)=>(a.created||0)-(b.created||0);
 function kids(id){return S.topics.filter(t=>t.parent===id).sort(byDate)}
@@ -262,6 +273,8 @@ function renderTopic(){
   S.idx=Math.max(0,Math.min(S.idx,cs.length-1));
   const all=(S.all?familyCards(S.cur):topicCards(S.cur)).length;
   const R=rootOf(S.cur),fam=kids(R),rt=S.topics.find(x=>x.id===R);
+  const me=S.topics.find(x=>x.id===S.cur)||{},rl=S.all?rt.rule:me.rule;
+  $('#rule').innerHTML=rl?`<details class="rule"${S.ruleOpen===false?'':' open'}><summary>Kural</summary>${ruleHtml(rl)}</details>`:'';
   $('#subs').innerHTML=fam.length?[`<button data-sub="${esc(R)}" class="${S.cur===R&&!S.all?'on':''}">${esc(rt.name)} <span>${topicCards(R).length}</span></button>`,
     ...fam.map(k=>`<button data-sub="${esc(k.id)}" class="${S.cur===k.id?'on':''}">${esc(k.name)} <span>${topicCards(k.id).length}</span></button>`),
     `<button data-sub="all" class="${S.all?'on':''}">Hepsi birlikte <span>${familyCards(R).length}</span></button>`].join(''):'';
@@ -299,8 +312,10 @@ function topicSheet(t,defPar){
   sheet(`<h2>${t?'Başlığı düzenle':pn?'“'+esc(pn)+'” altına alt başlık':'Yeni başlık'}</h2><form id="fT"><label for="tn">Başlık adı</label><input id="tn" maxlength="80" value="${t?esc(t.name):''}" placeholder="Örn. Chapter 1 – Arrival" required>
    ${nk?'':`<label for="tp">Üst başlık</label><select id="tp"><option value="">Yok (ana başlık)</option>${opts.map(o=>`<option value="${esc(o.id)}"${o.id===cur?' selected':''}>${esc(o.name)}</option>`).join('')}</select>
    <p class="help">${t?'Bir başlığın altına yeni alt başlık eklemek için o başlığı açıp “+ Alt başlık” düğmesine bas.':'Alt başlık yapmak için hangi ana başlığın altına gireceğini seç.'}</p>`}
+   <label for="tr2">Kural (isteğe bağlı)</label><textarea id="tr2" rows="6" maxlength="4000" placeholder="Kalıp: Özne + fiil&#10;| Özne | Olumlu | Olumsuz&#10;| I / you | I **do** | I **don't** do">${t?esc(t.rule||''):''}</textarea>
+   <p class="help">Başlığın üstünde kısa bir kural kutusu olarak görünür. Tablo satırını | ile başlat, sütunları | ile ayır; ilk satır başlık olur. Kalın yazı için **kelime** yaz.</p>
    <div class="row">${t?'<button type="button" id="tDel" style="margin-right:auto;color:var(--rule)">Başlığı sil</button>':''}<button type="button" data-close>Vazgeç</button><button class="pri">Kaydet</button></div></form>`);
-  $('#fT').onsubmit=e=>{e.preventDefault();const n=$('#tn').value.trim();if(!n)return;const par=$('#tp')?$('#tp').value:(t?t.parent:null);t?api.renameTopic(t.id,n,par):api.addTopic(n,par);closeSheet()};
+  $('#fT').onsubmit=e=>{e.preventDefault();const n=$('#tn').value.trim();if(!n)return;const par=$('#tp')?$('#tp').value:(t?t.parent:null);const rl=$('#tr2').value.trim();t?api.renameTopic(t.id,n,par,rl):api.addTopic(n,par,rl);closeSheet()};
   if(t)$('#tDel').onclick=()=>{
     const ks=kids(t.id),tot=familyCards(t.id).length,full=tot>0||ks.length>0;
     const what=[n?`kendi ${n} kartı`:'',ks.length?`${ks.length} alt başlığı (${esc(ks.map(k=>k.name).join(', '))}) ve içindeki ${tot-n} kart`:''].filter(Boolean).join(', ');
@@ -334,6 +349,7 @@ function cardSheet(c,bulk){
 /* ---------- events ---------- */
 $('#back').onclick=()=>{stopAuto();S.cur=null;S.all=false;S.order=null;S.flipped.clear();render();window.scrollTo(0,0)};
 $('#home').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){S.cur=b.dataset.open;S.all=false;S.idx=0;S.order=null;S.flipped.clear();render();window.scrollTo(0,0)}else if(e.target.closest('[data-edit]'))topicSheet(S.topics.find(t=>t.id===e.target.closest('[data-edit]').dataset.edit));else if(e.target.closest('#editT')){S.editT=!S.editT;render()}else if(e.target.closest('#out')){stopAuto();sb.auth.signOut()}else if(e.target.closest('#hintX')){try{localStorage.setItem('kk-hint','1')}catch(x){}render()}else if(e.target.closest('#newTopic'))topicSheet()});
+$('#rule').addEventListener('toggle',e=>{S.ruleOpen=e.target.open},true);
 $('#subs').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;stopAuto();const R=rootOf(S.cur);
   if(b.dataset.sub==='all'){S.cur=R;S.all=true}else{S.cur=b.dataset.sub;S.all=false}S.idx=0;S.order=null;S.flipped.clear();render()});
 $('#tools').addEventListener('click',e=>{const id=e.target.closest('button')?.id;
